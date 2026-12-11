@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Quick Align - Simple Genome Browser</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mjohnson11/SimpleGenomeBrowser@v1.0.1/SimpleGenomeBrowser.css"/>
+  <script type="module" src="./quick_align.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      color: #222;
+    }
+    #file_upload_container {
+      padding: 14px 20px;
+      background-color: #f5f6f8;
+      border-bottom: 1px solid #d0d7de;
+    }
+    .qa-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .qa-header-row h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .qa-field label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .qa-field input[type="file"] {
+      padding: 4px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      width: 100%;
+      font-size: 12px;
+      background: #fff;
+      box-sizing: border-box;
+    }
+    .qa-options-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background-color: #ffffff;
+      border: 1px solid #dce1e7;
+      border-radius: 4px;
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .qa-option-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .qa-option-item input[type="number"],
+    .qa-option-item input[type="text"],
+    .qa-option-item select {
+      padding: 3px 6px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .qa-btn {
+      padding: 5px 10px;
+      background-color: #2196F3;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .qa-btn:hover {
+      background-color: #1976D2;
+    }
+    .qa-btn-secondary {
+      background-color: #555;
+    }
+    .qa-btn-secondary:hover {
+      background-color: #333;
+    }
+    .qa-btn-accent {
+      background-color: #0f766e;
+    }
+    .qa-btn-accent:hover {
+      background-color: #0d5c56;
+    }
+    #browser_div {
+      padding: 0 12px 12px 12px;
+      box-sizing: border-box;
+    }
+
+    /* Mutations Panel */
+    #mutations_panel {
+      display: none;
+      margin: 0 12px 24px 12px;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .mut-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f5f6f8;
+      border-bottom: 1px solid #d0d7de;
+    }
+    .mut-header h3 {
+      margin: 0;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mut-count-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+    .mut-controls {
+      padding: 10px 14px;
+      background: #fafbfc;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .mut-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .mut-af-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #eef6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 4px;
+    }
+    .mut-af-preset {
+      padding: 2px 6px;
+      font-size: 11px;
+      border: 1px solid #93c5fd;
+      border-radius: 3px;
+      background: #fff;
+      color: #1d4ed8;
+      cursor: pointer;
+    }
+    .mut-af-preset:hover,
+    .mut-af-preset.active {
+      background: #1d4ed8;
+      color: #fff;
+    }
+    .mut-type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .mut-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .mut-table-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    table.mut-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.mut-table thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+      text-align: left;
+      padding: 6px 8px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    table.mut-table thead th:hover {
+      background: #e2e8f0;
+    }
+    table.mut-table tbody tr {
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    table.mut-table tbody tr:hover {
+      background: #eff6ff;
+    }
+    table.mut-table tbody td {
+      padding: 5px 8px;
+      vertical-align: middle;
+    }
+    .mut-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .mut-flag {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 10px;
+      background: #fef3c7;
+      color: #92400e;
+      margin-right: 3px;
+    }
+    .mut-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="file_upload_container">
+    <div class="qa-header-row">
+      <h2>Quick Align &mdash; Simple Genome Browser</h2>
+      <div style="display: flex; gap: 8px;">
+        <button id="call_mutations_btn" class="qa-btn qa-btn-accent" style="display: none;">Call Mutations</button>
+        <button id="download_sam_btn" class="qa-btn" style="display: none;">Download SAM</button>
+      </div>
+    </div>
+
+    <div class="qa-grid">
+      <div class="qa-field">
+        <label for="file_input">1. Load genome (.gbk, .gbff, .fa):</label>
+        <input type="file" id="file_input" accept=".gbff,.gb,.gbk,.fasta,.fa,.fna">
+      </div>
+      <div class="qa-field">
+        <label for="gff_input">2. Add GFF tracks (.gff, .gff3):</label>
+        <input type="file" id="gff_input" accept=".gff,.gff3" multiple>
+      </div>
+      <div class="qa-field">
+        <label for="reads_input">3. Align reads (.fastq.gz, .fq, .fa):</label>
+        <input type="file" id="reads_input" accept=".fasta,.fa,.fq,.fastq,.gz">
+      </div>
+      <div class="qa-field">
+        <label for="sam_input">Or load alignments (.sam, .paf, .m8):</label>
+        <input type="file" id="sam_input" accept=".sam,.paf,.m8,.blast,.tsv,.txt">
+      </div>
+    </div>
+
+    <div class="qa-options-bar">
+      <div class="qa-option-item">
+        <label style="font-weight: 600; cursor: pointer;">
+          <input type="checkbox" id="limit_reads_checkbox" checked style="margin-right: 4px;">Limit to first N reads:
+        </label>
+        <input type="number" id="read_limit" value="1000" min="1" style="width: 75px;">
+      </div>
+
+      <div class="qa-option-item">
+        <label for="preset_mode" style="font-weight: 600;">Preset:</label>
+        <select id="preset_mode">
+          <option value="map-ont">Nanopore (map-ont)</option>
+          <option value="map-pb">PacBio (map-pb)</option>
+          <option value="sr">Short reads (sr)</option>
+          <option value="asm5">Assembly (asm5)</option>
+        </select>
+      </div>
+
+      <div class="qa-option-item">
+        <label for="min_mapq" style="font-weight: 600;">Min MAPQ:</label>
+        <input type="number" id="min_mapq" min="0" max="60" value="0" style="width: 55px;">
+      </div>
+
+      <div class="qa-option-item">
+        <label for="min_seq_length" style="font-weight: 600;">Min len (bp):</label>
+        <input type="number" id="min_seq_length" min="0" max="50000" value="0" style="width: 70px;">
+      </div>
+    </div>
+
+    <div id="loading_status" style="display: none; margin-top: 8px; padding: 8px 12px; background-color: #e8f4f8; border-left: 4px solid #2196F3; font-size: 13px;">
+      <span id="status_text">Loading...</span>
+    </div>
+    <div id="error_message" style="display: none; margin-top: 8px; padding: 8px 12px; background-color: #ffebee; border-left: 4px solid #f44336; color: #c62828; font-size: 13px;">
+      <span id="error_text"></span>
+    </div>
+  </div>
+
+  <div id="browser_div">
+    <div style="max-width: 680px; margin: 48px auto; padding: 24px 28px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; color: #334155; line-height: 1.6;">
+      <h3 style="margin: 0 0 8px 0; color: #0f172a; font-size: 16px;">Getting Started</h3>
+      <ol style="margin: 0 0 12px 0; padding-left: 20px; font-size: 14px;">
+        <li><strong>Load a reference genome</strong> above (<code>.gbk</code>, <code>.gbff</code>, or <code>.fa</code>) and optional <code>.gff</code> annotations.</li>
+        <li><strong>Align reads</strong> (<code>.fastq.gz</code>, <code>.fq</code>, <code>.fa</code>) directly in your browser with <code>minimap2</code>, or upload an existing <code>.sam</code> / <code>.paf</code> / <code>.m8</code> file.</li>
+        <li>Optionally click <strong>Call Mutations</strong> to detect SNVs, indels, structural variants, and soft-clip breakpoints.</li>
+      </ol>
+      <p style="margin: 0; font-size: 13px; color: #64748b;">
+        <em>All alignment and variant calling runs 100% locally in your browser &mdash; your files are never uploaded to a server.</em>
+      </p>
+    </div>
+  </div>
+
+  <div id="mutations_panel">
+    <div class="mut-header">
+      <h3>
+        Called Mutations
+        <span id="mut_count_badge" class="mut-count-badge">0</span>
+      </h3>
+      <div style="display: flex; gap: 8px;">
+        <button id="download_tsv_btn" class="qa-btn">Download TSV</button>
+        <button id="close_mutations_btn" class="qa-btn qa-btn-secondary">Hide</button>
+      </div>
+    </div>
+
+    <div class="mut-controls">
+      <div class="mut-controls-row">
+        <div class="mut-af-box">
+          <label for="mut_min_af" style="font-weight: 700; color: #1e3a8a;">Min AF:</label>
+          <input type="range" id="mut_min_af_slider" min="0.05" max="1" step="0.01" value="0.15" style="width: 110px;">
+          <input type="number" id="mut_min_af" min="0.05" max="1" step="0.05" value="0.15" style="width: 56px;">
+          <button type="button" class="mut-af-preset active" data-af="0.15">15%</button>
+          <button type="button" class="mut-af-preset" data-af="0.25">25%</button>
+          <button type="button" class="mut-af-preset" data-af="0.50">50%</button>
+          <button type="button" class="mut-af-preset" data-af="0.80">80%</button>
+        </div>
+
+        <div class="qa-option-item">
+          <label for="mut_min_depth" style="font-weight: 600;">Min Depth:</label>
+          <input type="number" id="mut_min_depth" min="3" max="10000" value="10" style="width: 58px;">
+        </div>
+
+        <div class="qa-option-item">
+          <label for="mut_min_alt" style="font-weight: 600;">Min Alt Reads:</label>
+          <input type="number" id="mut_min_alt" min="2" max="1000" value="3" style="width: 52px;">
+        </div>
+
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" id="mut_hide_homopolymer" checked>Hide homopolymer indels
+        </label>
+
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" id="mut_both_strands">Require both strands
+        </label>
+      </div>
+
+      <div class="mut-controls-row">
+        <span style="font-weight: 600;">Types:</span>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="SNV" checked><span class="mut-dot" style="background:#d62728;"></span>SNV</label>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="INS" checked><span class="mut-dot" style="background:#1f77b4;"></span>INS</label>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="DEL" checked><span class="mut-dot" style="background:#ff7f0e;"></span>DEL</label>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="SV_DEL" checked><span class="mut-dot" style="background:#9467bd;"></span>SV_DEL</label>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="SV_INS" checked><span class="mut-dot" style="background:#17becf;"></span>SV_INS</label>
+        <label class="mut-type-pill"><input type="checkbox" class="mut-type-cb" value="BREAKPOINT" checked><span class="mut-dot" style="background:#2ca02c;"></span>BREAKPOINT</label>
+
+        <div class="qa-option-item" style="margin-left: auto;">
+          <label for="mut_search" style="font-weight: 600;">Filter:</label>
+          <input type="text" id="mut_search" placeholder="gene, effect, pos..." style="width: 170px;">
+        </div>
+      </div>
+    </div>
+
+    <div class="mut-table-wrap">
+      <table class="mut-table">
+        <thead>
+          <tr>
+            <th data-sort="contig">Contig</th>
+            <th data-sort="pos">Position</th>
+            <th data-sort="type">Type</th>
+            <th data-sort="alt">Ref &rarr; Alt</th>
+            <th data-sort="af">AF</th>
+            <th data-sort="depth">Alt / Depth (+/&minus;)</th>
+            <th data-sort="gene">Gene</th>
+            <th data-sort="effect">Effect</th>
+            <th>Flags</th>
+          </tr>
+        </thead>
+        <tbody id="mut_table_body"></tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
